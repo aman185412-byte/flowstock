@@ -1,8 +1,8 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { skus as mockSkus, flows as mockFlows } from "../lib/mock";
-import type { Channel, InventoryFlow, SKUItem } from "../lib/types";
+import { skus as mockSkus, flows as mockFlows, orders as mockOrders } from "../lib/mock";
+import type { Channel, InventoryFlow, SKUItem, OrderItem, OrderStatus } from "../lib/types";
 
 type InventoryForm = {
   sku: string;
@@ -11,13 +11,14 @@ type InventoryForm = {
   date: string;
   remark: string;
   qty: number;
-  channel: Channel;
+  channel: Channel | "Offline Store";
   orderId?: string;
 };
 
 export type InventoryContextType = {
   skus: SKUItem[];
   flows: InventoryFlow[];
+  orders: OrderItem[];
   totalInventory: number;
   lowStockCount: number;
   outOfStockCount: number;
@@ -25,6 +26,8 @@ export type InventoryContextType = {
   recommendations: string[];
   addInbound: (data: Omit<InventoryForm, "channel" | "orderId">) => void;
   addOutbound: (data: Omit<InventoryForm, "supplier" | "warehouse">) => boolean;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => { success: boolean; message?: string };
+  syncOrders: () => void;
 };
 
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
@@ -53,6 +56,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     mockSkus.map((item) => ({ ...item, status: computeStatus(item.stock, item.safetyStock) })),
   );
   const [flows, setFlows] = useState<InventoryFlow[]>(mockFlows);
+  const [orders, setOrders] = useState<OrderItem[]>(mockOrders);
 
   const totalInventory = useMemo(() => skus.reduce((sum, item) => sum + item.stock, 0), [skus]);
   const lowStockCount = useMemo(() => skus.filter((item) => item.status === "Low Stock").length, [skus]);
@@ -128,11 +132,71 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     return true;
   }, [skus]);
 
+  const updateOrderStatus = useCallback(
+    (orderId: string, status: OrderStatus) => {
+      const order = orders.find((item) => item.id === orderId);
+      if (!order) return { success: false, message: "Order not found." };
+      if (order.status === status) return { success: true };
+
+      if (status === "Completed") {
+        if (order.status === "Completed") return { success: true };
+
+        const skuItem = skus.find((item) => item.sku === order.sku);
+        if (!skuItem) return { success: false, message: `SKU ${order.sku} not found.` };
+        if (skuItem.stock < order.quantity) {
+          return { success: false, message: `Insufficient stock. Only ${skuItem.stock} units are available.` };
+        }
+
+        const outboundSuccess = addOutbound({
+          sku: order.sku,
+          qty: order.quantity,
+          channel: order.channel as Channel | "Offline Store",
+          orderId: order.id,
+          date: order.orderDate,
+          remark: `Order ${order.id}`,
+        });
+
+        if (!outboundSuccess) {
+          return { success: false, message: `Insufficient stock. Only ${skuItem.stock} units are available.` };
+        }
+      }
+
+      setOrders((current) => current.map((item) => (item.id === orderId ? { ...item, status } : item)));
+      return { success: true };
+    },
+    [addOutbound, orders, skus],
+  );
+
+  const syncOrders = useCallback(() => {
+    const channelOptions: OrderItem["channel"][] = ["Taobao", "Douyin", "Xiaohongshu", "Offline Store"];
+    const newOrders = Array.from({ length: 3 }, (_, index) => {
+      const randomSku = skus[Math.floor(Math.random() * skus.length)]?.sku ?? "DR001";
+      const item = skus.find((sku) => sku.sku === randomSku);
+      const channel = channelOptions[Math.floor(Math.random() * channelOptions.length)];
+      const quantity = Math.max(1, Math.min(4, Math.floor(Math.random() * 4) + 1));
+      const unitPrice = item ? Math.max(128, Math.round(item.sales7d * 8 + 150)) : 198;
+      return {
+        id: `${channel === "Offline Store" ? "OS" : channel.slice(0, 2).toUpperCase()}${Date.now()}-${index + 1}`,
+        channel,
+        product: item?.product ?? "Fashion Item",
+        sku: randomSku,
+        quantity,
+        unitPrice,
+        totalAmount: unitPrice * quantity,
+        customer: `Customer ${index + 1}`,
+        orderDate: new Date().toISOString().split("T")[0],
+        status: "Pending" as OrderStatus,
+      };
+    });
+    setOrders((current) => [...newOrders, ...current]);
+  }, [skus]);
+
   return (
     <InventoryContext.Provider
       value={{
         skus,
         flows,
+        orders,
         totalInventory,
         lowStockCount,
         outOfStockCount,
@@ -140,6 +204,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         recommendations,
         addInbound,
         addOutbound,
+        updateOrderStatus,
+        syncOrders,
       }}
     >
       {children}

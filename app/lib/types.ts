@@ -13,6 +13,9 @@ export type SKUItem = {
   status: "Healthy" | "Low Stock" | "Out of Stock";
 };
 
+export type OrderChannel = "Taobao" | "Douyin" | "Xiaohongshu" | "Offline Store";
+export type OrderStatus = "Pending" | "Processing" | "Completed" | "Cancelled";
+
 export type InventoryTransaction = {
   id: string;
   date: string;
@@ -20,7 +23,7 @@ export type InventoryTransaction = {
   product: string;
   type: "Inbound" | "Outbound";
   transactionType: "INBOUND" | "OUTBOUND";
-  channel: Channel | "Warehouse";
+  channel: Channel | "Warehouse" | OrderChannel;
   quantity: number;
   operator?: string;
   orderId?: string;
@@ -28,3 +31,17 @@ export type InventoryTransaction = {
 };
 
 export type InventoryFlow = InventoryTransaction;
+
+export type OrderItem = {
+  id: string;
+  channel: OrderChannel;
+  product: string;
+  sku: string;
+  quantity: number;
+  unitPrice: number;
+  totalAmount: number;
+  customer: string;
+  orderDate: string;
+  status: OrderStatus;
+};
+

@@ -1,4 +1,4 @@
-import { SKUItem, InventoryFlow, Channel } from "./types";
+import { SKUItem, InventoryFlow, Channel, OrderItem } from "./types";
 
 export const channels: Channel[] = ["Douyin", "Taobao", "Xiaohongshu", "Offline"];
 
@@ -122,6 +122,69 @@ export const skus: SKUItem[] = [
     safetyStock: 20,
     sales7d: 8,
     status: "Healthy",
+  },
+];
+
+export const orders: OrderItem[] = [
+  {
+    id: "TB20260811-001",
+    channel: "Taobao",
+    product: "French Midi Dress",
+    sku: "DR001",
+    quantity: 2,
+    unitPrice: 298,
+    totalAmount: 596,
+    customer: "Lily Chen",
+    orderDate: "2026-08-11",
+    status: "Pending",
+  },
+  {
+    id: "DY20260810-002",
+    channel: "Douyin",
+    product: "Pleated Mini Skirt",
+    sku: "SK007",
+    quantity: 1,
+    unitPrice: 198,
+    totalAmount: 198,
+    customer: "Emma Wang",
+    orderDate: "2026-08-10",
+    status: "Processing",
+  },
+  {
+    id: "XHS20260809-003",
+    channel: "Xiaohongshu",
+    product: "Silk Blouse",
+    sku: "SH054",
+    quantity: 3,
+    unitPrice: 248,
+    totalAmount: 744,
+    customer: "Mia Liu",
+    orderDate: "2026-08-09",
+    status: "Completed",
+  },
+  {
+    id: "OS20260808-004",
+    channel: "Offline Store",
+    product: "Tailored Blazer",
+    sku: "BL009",
+    quantity: 1,
+    unitPrice: 398,
+    totalAmount: 398,
+    customer: "Sara Zhang",
+    orderDate: "2026-08-08",
+    status: "Cancelled",
+  },
+  {
+    id: "TB20260807-005",
+    channel: "Taobao",
+    product: "Knit Cardigan",
+    sku: "KC031",
+    quantity: 2,
+    unitPrice: 268,
+    totalAmount: 536,
+    customer: "Anna Huang",
+    orderDate: "2026-08-07",
+    status: "Pending",
   },
 ];
 
